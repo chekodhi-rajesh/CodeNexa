@@ -1,0 +1,15 @@
+# Runs every test and the production build on each push. Not run here: this environment cannot reach GitHub.
+name: CI
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install
+      - run: npm --prefix server install
+      - run: npm --prefix sandbox install
+      - run: npm run test:all
+      - run: npm run build

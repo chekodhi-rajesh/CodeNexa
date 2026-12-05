@@ -1,0 +1,29 @@
+# CodeNexa with PostgreSQL. Put the values in a file named .env next to this one (see docs/DEPLOYMENT.md).
+# The code runner (sandbox/) is NOT in here on purpose: it needs Docker access, so it runs on the host (see docs/DEPLOYMENT.md).
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment: { POSTGRES_USER: codenexa, POSTGRES_PASSWORD: "${DB_PASSWORD}", POSTGRES_DB: codenexa }
+    volumes: [ "dbdata:/var/lib/postgresql/data" ]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U codenexa"], interval: 5s, timeout: 5s, retries: 10 }
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on: { db: { condition: service_healthy } }
+    ports: [ "127.0.0.1:4000:4000" ]          # only the web server on this machine (nginx or Caddy) can reach it
+    extra_hosts: [ "host.docker.internal:host-gateway" ]
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: "postgres://codenexa:${DB_PASSWORD}@db:5432/codenexa"
+      JWT_SECRET: "${JWT_SECRET}"
+      APP_URL: "${APP_URL}"
+      TRUST_PROXY: "1"
+      SANDBOX_URL: "${SANDBOX_URL:-}"
+      SANDBOX_TOKEN: "${SANDBOX_TOKEN:-}"
+      VAPID_PUBLIC_KEY: "${VAPID_PUBLIC_KEY:-}"
+      VAPID_PRIVATE_KEY: "${VAPID_PRIVATE_KEY:-}"
+      VAPID_SUBJECT: "${VAPID_SUBJECT:-mailto:admin@example.com}"
+      CSP_MODE: "${CSP_MODE:-report-only}"
+volumes:
+  dbdata:

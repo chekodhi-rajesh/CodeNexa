@@ -1,0 +1,56 @@
+// Single source of truth for the 45-day course. Topics follow the master prompt exactly.
+const g = (name, from, to) => ({ name, from, to })
+export const groups = [g('Python Foundation', 1, 7), g('Control Flow', 8, 13), g('Data Structures', 14, 21),
+  g('Functions and Modules', 22, 27), g('OOP', 28, 33), g('Advanced Python', 34, 40), g('Projects and Final Challenge', 41, 45)]
+// [topic, objectives separated by |]
+const raw = [
+['Introduction, installation and print()','Explain what Python is|Install Python and run a script|Display output with print()'],
+['Variables and naming rules','Store values in variables|Follow Python naming rules|Reassign variables'],
+['Data types','Recognise int, float, str and bool|Check a value with type()|Choose the right type for data'],
+['Type conversion','Convert between types with int(), float(), str()|Spot conversion errors|Use implicit and explicit conversion'],
+['Arithmetic, assignment and comparison operators','Calculate with arithmetic operators|Use assignment shortcuts like +=|Compare values to get True or False'],
+['Logical, bitwise, identity and membership operators','Combine conditions with and, or, not|Use is and in|Read simple bitwise operations'],
+['Input/output and revision','Read user input with input()|Format output|Review Days 1–6'],
+['if/elif/else','Make decisions with if|Handle several cases with elif|Use else as a fallback'],
+['Nested conditions and conditional expressions','Nest if statements|Write one-line conditional expressions|Choose clear conditions'],
+['for loop and range()','Repeat code with for|Generate numbers with range()|Loop over sequences'],
+['while loop','Loop while a condition is true|Avoid infinite loops|Choose between for and while'],
+['break, continue, pass and nested loops','Stop or skip loop steps|Use pass as a placeholder|Combine loops inside loops'],
+['Pattern and logic challenges','Print patterns with nested loops|Break problems into steps|Apply loops and conditions together'],
+['Strings, indexing and slicing','Access characters by index|Slice strings|Understand that strings are immutable'],
+['String methods and formatting','Use methods like upper(), split(), replace()|Format with f-strings|Clean and search text'],
+['Lists and list methods','Create and change lists|Use append(), insert(), remove(), sort()|Loop over lists'],
+['Nested lists and list comprehensions','Work with lists inside lists|Write list comprehensions|Filter and transform data'],
+['Tuples','Create tuples|Unpack tuples|Know when to use a tuple instead of a list'],
+['Sets and set methods','Store unique values|Use union, intersection and difference|Remove duplicates'],
+['Dictionaries and dictionary methods','Store key-value pairs|Use get(), keys(), values(), items()|Update and loop over dictionaries'],
+['Nested structures and revision','Combine lists, dicts and sets|Read nested data|Review Days 14–20'],
+['Functions','Define and call functions|Reuse code|Write clear function names'],
+['Parameters, arguments and return','Pass arguments to functions|Use default values|Return results'],
+['*args, **kwargs and scope','Accept any number of arguments|Use keyword arguments|Understand local and global scope'],
+['Lambda, map, filter and reduce','Write lambda functions|Transform data with map()|Filter and combine with filter() and reduce()'],
+['Recursion and higher-order functions','Write recursive functions|Find base cases|Pass functions as arguments'],
+['Modules, packages and standard library','Import modules|Use math, random and datetime|Organise code into modules'],
+['Classes and objects','Define a class|Create objects|Add attributes and methods'],
+['Constructors, self and variables','Write __init__|Understand self|Tell class and instance variables apart'],
+['Inheritance','Create child classes|Reuse parent code|Extend behaviour'],
+['Polymorphism and overriding','Override methods|Use one interface for many types|Write flexible code'],
+['Encapsulation and abstraction','Protect data with private attributes|Use getters and setters|Hide complexity'],
+['super(), class methods, static methods and magic methods','Call parent code with super()|Use @classmethod and @staticmethod|Customise objects with magic methods'],
+['Exception handling','Catch errors with try/except|Use else and finally|Raise your own exceptions'],
+['File handling','Read and write files|Choose file modes|Handle missing files'],
+['JSON, CSV and with statement','Read and write JSON|Read and write CSV|Close files safely with with'],
+['Iterators and generators','Understand iterators|Write generators with yield|Save memory on large data'],
+['Decorators and closures','Understand closures|Write a decorator|Add behaviour without changing a function'],
+['Regular expressions','Match text patterns|Use search, match and findall|Validate simple formats'],
+['Advanced built-ins and context managers','Use built-ins like zip, enumerate, any, all|Write a context manager|Review advanced tools'],
+['Number guessing game','Plan a small project|Use loops, conditions and random|Handle user input'],
+['Student management system','Store student records|Use functions and dictionaries|Add, search and update records'],
+['To-Do list with file storage','Save tasks to a file|Load tasks on start|Manage a task list'],
+['OOP quiz application','Model questions as classes|Track score|Run a quiz from the terminal'],
+['Final mixed challenge and project assessment','Combine skills from all 45 days|Solve mixed problems|Complete the final assessment']]
+export const days = raw.map(([topic, goals], i) => ({
+  day: i + 1, topic, objectives: goals.split('|'),
+  group: groups.find(x => i + 1 >= x.from && i + 1 <= x.to).name }))
+export const TOTAL_DAYS = days.length
+export const getDay = (n) => days[n - 1]

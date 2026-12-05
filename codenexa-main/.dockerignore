@@ -1,0 +1,8 @@
+node_modules
+server/node_modules
+sandbox/node_modules
+dist
+.git
+server/data
+server/.env
+*.zip

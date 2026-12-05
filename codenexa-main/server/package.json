@@ -1,0 +1,4 @@
+{"name":"codenexa-server","private":true,"version":"0.2.0","type":"module",
+"scripts":{"start":"node index.js","db:migrate":"node db/migrate.js","db:import":"node db/migrate.js --import-users","vapid":"node db/generate-vapid.js","test":"node --test test/progress.test.mjs test/challenges.test.mjs test/attempts.test.mjs test/recovery.test.mjs test/settings.test.mjs test/backends.test.mjs test/difficult.test.mjs test/push.test.mjs test/security.test.mjs test/interview.test.mjs test/nexabot.test.mjs","dev":"node --watch index.js"},
+"optionalDependencies":{"nodemailer":"^6.9.14"},
+"dependencies":{"pg":"^8.12.0","web-push":"^3.6.7","bcryptjs":"^2.4.3","cookie-parser":"^1.4.6","express":"^4.19.2","express-rate-limit":"^7.4.0","jsonwebtoken":"^9.0.2"}}
