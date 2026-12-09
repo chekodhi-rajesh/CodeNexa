@@ -48,10 +48,17 @@ export function runLocalProcess({ stdin, env, timeoutMs, maxOutput, pythonBin = 
     ? ['python', 'py', 'python3']
     : ['python3', 'python']
 
+  const safeBaseEnv = {
+    PATH: process.env.PATH || '',
+    ...(process.platform === 'win32' && process.env.SystemRoot ? { SystemRoot: process.env.SystemRoot } : {}),
+    PYTHONDONTWRITEBYTECODE: '1',
+    PYTHONUNBUFFERED: '1',
+  }
+
   const runWith = (index) => {
     const bin = candidates[index]
     const child = spawn(bin, ['-I', '-c', BOOTSTRAP], {
-      env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1', PYTHONUNBUFFERED: '1', ...env },
+      env: { ...safeBaseEnv, ...env },
       stdio: ['pipe', 'pipe', 'pipe'],
     })
     return collectChild(child, { stdin, timeoutMs, maxOutput }).then((res) => {
