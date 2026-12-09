@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { askNexaBot, buildSystemPrompt, sanitizeHistory } from '../services/nexabot.js'
+import { parseRunPayload } from '../routes/nexabot.js'
 
 test('buildSystemPrompt includes CodeNexa context and runnable python guideline', () => {
   const prompt = buildSystemPrompt({
@@ -68,4 +69,15 @@ test('askNexaBot rejects empty messages with status 400', async () => {
     () => askNexaBot({ message: '   ', apiKey: 'fake-key' }),
     (err) => err.status === 400
   )
+})
+
+test('parseRunPayload accepts code with optional stdin and validates limits', () => {
+  assert.deepEqual(parseRunPayload({ code: 'print(1)' }), { code: 'print(1)', stdin: '' })
+  assert.deepEqual(parseRunPayload({ code: 'print(input())', stdin: 'hello\n' }), {
+    code: 'print(input())',
+    stdin: 'hello\n',
+  })
+  assert.match(parseRunPayload({ code: '   ' }).error, /1 to 10,000/)
+  assert.match(parseRunPayload({ code: 'print(1)', stdin: 123 }).error, /up to 2,000/)
+  assert.match(parseRunPayload({ code: 'print(1)', stdin: 'x'.repeat(2001) }).error, /up to 2,000/)
 })

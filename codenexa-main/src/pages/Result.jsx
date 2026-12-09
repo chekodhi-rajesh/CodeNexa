@@ -43,7 +43,9 @@ export default function Result() {
       <p>
         {lvProgress.allPassed
           ? (day < TOTAL_DAYS ? `🎉 All 3 levels complete! You are ready for Day ${day + 1}.` : '🎉 All 3 levels of Day 45 complete!')
-          : `Complete ${lvProgress.remainingLevels.map(l => l.title).join(' and ')} to finish all levels of Day ${day} before moving to ${day < TOTAL_DAYS ? `Day ${day + 1}` : 'the finish'}.`}
+          : status.ok && day < TOTAL_DAYS
+          ? `Day ${day + 1} is unlocked! Practice ${lvProgress.remainingLevels.map(l => l.title).join(' and ')} or jump to Day ${day + 1}.`
+          : status.text}
       </p>
       <p className="muted" style={{ marginTop: 6 }}>
         {levels.map((l, i) => (
@@ -71,6 +73,9 @@ export default function Result() {
         <Link className="btn btn-primary" to={challengePath(day, lvProgress.nextLevel.slug)}>
           Next: {lvProgress.nextLevel.title} challenge →
         </Link>
+      )}
+      {status.ok && !lvProgress.allPassed && day < TOTAL_DAYS && (
+        <Link className="btn btn-sm" to={dayPath(day + 1)}>Day {day + 1} →</Link>
       )}
       {g.passed && lvProgress.allPassed && day < TOTAL_DAYS && (
         <Link className="btn btn-primary" to={dayPath(day + 1)}>Go to Day {day + 1} →</Link>

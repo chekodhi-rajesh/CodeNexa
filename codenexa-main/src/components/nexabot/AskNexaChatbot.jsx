@@ -1,41 +1,24 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
-import { useLocation, useParams } from 'react-router-dom'
+import { useLocation } from 'react-router-dom'
 import { api } from '../../api/client.js'
 import { useAuth } from '../../context/AuthContext.jsx'
-import { useProgress } from '../../context/ProgressContext.jsx'
-import { getDay, TOTAL_DAYS } from '../../data/syllabus.js'
-import { getLesson } from '../../data/lessons/index.js'
-import { parseDay } from '../../utils/routes.js'
+import { getNexaStorageKey } from '../../data/compilerTemplates.js'
 import { parseMessageBlocks } from './messageParser.js'
 import RunnableCodeBlock from './RunnableCodeBlock.jsx'
 import './AskNexaChatbot.css'
 
 const BOT_NAME = 'Ask Nexa about Python'
-const STORAGE_KEY = 'codenexa.nexabot.messages'
+const LEGACY_STORAGE_KEY = 'codenexa.nexabot.messages'
 
-function buildLocalFallbackReply(question, dayInfo, topic) {
+function buildLocalFallbackReply(question, topic) {
   const lower = question.toLowerCase()
-  const dayNum = dayInfo?.day || 1
-  const lesson = getLesson(dayNum)
-  const dayMeta = getDay(dayNum) || dayInfo
-  const topicLabel = topic || dayMeta?.topic || 'Python Basics'
+  const topicLabel = topic || 'Python'
 
   if (lower.includes('indent') || lower.includes('error') || lower.includes('syntax')) {
-    return `Python uses **4 spaces** of indentation inside \`if\`, \`for\`, and \`def\` blocks.\n\n\`\`\`python\nxp = 120\nif xp >= 100:\n    print("Rank Up! Badge unlocked.")\n\`\`\`\n\n> **Offline Fallback:** Backend API is not running right now. Start it with \`npm run dev:all\`.`
+    return `Use 4 spaces inside \`if\`, \`for\`, and \`def\` blocks.\n\n\`\`\`python\nx = 10\nif x > 5:\n    print("OK")\n\`\`\``
   }
 
-  if (lesson && dayMeta) {
-    const terms = (lesson.defs || [])
-      .slice(0, 3)
-      .map(([t, m]) => `- **${t}**: ${m}`)
-      .join('\n')
-    const exampleCode = (lesson.examples?.[0]?.[0] || `print("Practicing ${topicLabel}")`)
-      .replace(/int\s*\(\s*input\s*\([^)]*\)\s*\)/g, '5')
-      .replace(/input\s*\([^)]*\)/g, '"Alex"')
-    return `**Day ${dayMeta.day}: ${dayMeta.topic}**\n\n${lesson.intro}\n\n${terms}\n\n\`\`\`python\n${exampleCode}\n\`\`\`\n\n> **Offline Fallback:** Backend API is not running right now. Start it with \`npm run dev:all\`.`
-  }
-
-  return `Here is a runnable Python example for **${topicLabel}**:\n\n\`\`\`python\ntopic = "${topicLabel.replace(/"/g, '\\"')}"\nprint("Practicing:", topic)\n\`\`\`\n\n> **Offline Fallback:** Backend API is not running right now.`
+  return `Here is a short runnable example for **${topicLabel}**:\n\n\`\`\`python\nprint("Hello, Python!")\n\`\`\``
 }
 
 const DEFAULT_PROMPTS = [
@@ -109,24 +92,22 @@ function renderFormattedText(text) {
   })
 }
 
-function buildWelcomeMessage(dayInfo, fallbackTopic) {
-  const intro = dayInfo
-    ? `Welcome to **${BOT_NAME}**! I'm ready to help with **Day ${dayInfo.day}: ${dayInfo.topic}**.`
-    : fallbackTopic
-    ? `Welcome to **${BOT_NAME}**! Ask me anything while you work on **${fallbackTopic}**.`
-    : `Welcome to **${BOT_NAME}**! Ask any Python doubt right here without leaving CodeNexa.`
+function buildWelcomeMessage(fallbackTopic) {
+  const intro = fallbackTopic
+    ? `Ask anything about **${fallbackTopic}**.`
+    : `Ask any Python question or paste your code below.`
 
   return {
     id: 'welcome',
     role: 'assistant',
-    content: `${intro}\n\nClick **Run ▶** on any Python code example to test it live!`,
+    content: intro,
   }
 }
 
-function readStoredMessages() {
-  if (typeof window === 'undefined') return null
+function readStoredMessages(storageKey) {
+  if (typeof window === 'undefined' || !storageKey) return null
   try {
-    const raw = window.sessionStorage.getItem(STORAGE_KEY)
+    const raw = window.sessionStorage.getItem(storageKey)
     if (!raw) return null
     const parsed = JSON.parse(raw)
     if (
@@ -149,38 +130,20 @@ function readStoredMessages() {
 }
 
 export default function AskNexaChatbot() {
-  const params = useParams()
   const { pathname } = useLocation()
-  const { user } = useAuth() || {}
-  const { summary } = useProgress() || {}
-
-  const routeDay = parseDay(params.day)
-  const inferredDay = useMemo(() => {
-    if (routeDay) return routeDay
-    if (summary?.completedDays?.length) {
-      const nextDay = Math.min(TOTAL_DAYS, Math.max(...summary.completedDays) + 1)
-      return nextDay
-    }
-    return null
-  }, [routeDay, summary])
-
-  const dayInfo = useMemo(
-    () => (inferredDay ? getDay(inferredDay) : null),
-    [inferredDay]
-  )
+  const { user, loading: authLoading } = useAuth() || {}
+  const storageKey = getNexaStorageKey(user?.id)
 
   const pageTopic = useMemo(() => {
+    if (pathname.startsWith('/compiler')) return 'Python Practice Compiler'
     if (pathname.startsWith('/library')) return 'Python Function Library'
     if (pathname.startsWith('/interview')) return 'Python Interview Preparation'
     return null
   }, [pathname])
 
-  const activeTopic = routeDay ? dayInfo?.topic : pageTopic || dayInfo?.topic
-
   const [isOpen, setIsOpen] = useState(false)
-  const [messages, setMessages] = useState(
-    () => readStoredMessages() ?? [buildWelcomeMessage(dayInfo, pageTopic)]
-  )
+  const [messages, setMessages] = useState(() => [buildWelcomeMessage(pageTopic)])
+  const [loadedKey, setLoadedKey] = useState(null)
   const [input, setInput] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [apiMode, setApiMode] = useState(null)
@@ -188,35 +151,48 @@ export default function AskNexaChatbot() {
 
   const messagesEndRef = useRef(null)
   const inputRef = useRef(null)
+  const askErrorRef = useRef(null)
+  const prevUserIdRef = useRef(undefined)
 
-  const starterChips = useMemo(() => {
-    if (dayInfo) {
-      return [
-        `Explain "${dayInfo.topic}" simply`,
-        `Give me a runnable Day ${dayInfo.day} Python example`,
-        ...DEFAULT_PROMPTS.slice(0, 2),
-      ]
+  const starterChips = DEFAULT_PROMPTS
+
+  useEffect(() => {
+    if (authLoading) return
+    const nextUserId = user?.id ?? null
+    if (prevUserIdRef.current !== undefined && prevUserIdRef.current !== nextUserId) {
+      setIsOpen(false)
     }
-    return DEFAULT_PROMPTS
-  }, [dayInfo])
+    prevUserIdRef.current = nextUserId
+
+    try {
+      window.sessionStorage.removeItem(LEGACY_STORAGE_KEY)
+    } catch {
+      // Ignore storage errors.
+    }
+    setErrorBanner(null)
+    setInput('')
+    setIsLoading(false)
+    setMessages(readStoredMessages(storageKey) ?? [buildWelcomeMessage(pageTopic)])
+    setLoadedKey(storageKey)
+  }, [authLoading, storageKey, user?.id])
 
   useEffect(() => {
     setMessages((prev) => {
       if (prev.length === 1 && prev[0].id === 'welcome') {
-        return [buildWelcomeMessage(dayInfo, pageTopic)]
+        return [buildWelcomeMessage(pageTopic)]
       }
       return prev
     })
-  }, [dayInfo, pageTopic])
+  }, [pageTopic])
 
   useEffect(() => {
-    if (typeof window === 'undefined') return
+    if (typeof window === 'undefined' || authLoading || loadedKey !== storageKey) return
     try {
-      window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(messages))
+      window.sessionStorage.setItem(storageKey, JSON.stringify(messages))
     } catch {
       // Ignore storage quota errors.
     }
-  }, [messages])
+  }, [authLoading, loadedKey, storageKey, messages])
 
   useEffect(() => {
     if (isOpen) {
@@ -262,10 +238,7 @@ export default function AskNexaChatbot() {
         body: {
           message: trimmed,
           history: historyPayload,
-          currentDay: dayInfo?.day,
-          currentTopic: activeTopic,
-          currentGroup: dayInfo?.group,
-          objectives: dayInfo?.objectives,
+          currentTopic: pageTopic,
           learnerName: user?.username,
         },
       })
@@ -284,7 +257,7 @@ export default function AskNexaChatbot() {
           {
             id: makeId(),
             role: 'assistant',
-            content: buildLocalFallbackReply(trimmed, dayInfo, activeTopic),
+            content: buildLocalFallbackReply(trimmed, pageTopic),
           },
         ])
       } else {
@@ -309,18 +282,31 @@ export default function AskNexaChatbot() {
 
   const handleReset = () => {
     setErrorBanner(null)
-    setMessages([buildWelcomeMessage(dayInfo, pageTopic)])
+    setMessages([buildWelcomeMessage(pageTopic)])
     try {
-      window.sessionStorage.removeItem(STORAGE_KEY)
+      window.sessionStorage.removeItem(storageKey)
     } catch {
       // Ignore storage errors.
     }
   }
 
   const handleAskAboutError = (code, errText) => {
-    const prompt = `I ran this Python code and got an error. Can you explain why it happened in simple words?\n\n\`\`\`python\n${code}\n\`\`\`\n\nError:\n${errText}`
+    const prompt = `Explain this Python error briefly (2-3 sentences max) and show the fix:\n\n\`\`\`python\n${code}\n\`\`\`\n\nError:\n${errText}`
     void sendMessage(prompt)
   }
+
+  askErrorRef.current = handleAskAboutError
+
+  useEffect(() => {
+    const onAskError = (e) => {
+      const detail = e?.detail
+      if (!detail?.code || !detail?.error) return
+      setIsOpen(true)
+      askErrorRef.current?.(detail.code, detail.error)
+    }
+    window.addEventListener('codenexa:ask-error', onAskError)
+    return () => window.removeEventListener('codenexa:ask-error', onAskError)
+  }, [])
 
   return (
     <div className="nexa-root">
@@ -339,9 +325,7 @@ export default function AskNexaChatbot() {
                   </span>
                 </div>
                 <p className="nexa-subtitle">
-                  {dayInfo
-                    ? `Day ${dayInfo.day} • ${activeTopic}`
-                    : activeTopic || 'Python Doubt Solver'}
+                  {pageTopic || 'Python Doubt Solver'}
                 </p>
               </div>
             </div>

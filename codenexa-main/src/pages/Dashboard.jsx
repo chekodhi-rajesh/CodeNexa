@@ -18,8 +18,15 @@ export default function Dashboard() {
     <div className="card" style={{ marginBottom: 18 }}>
       <h3>Current mission</h3>
       {cur ? <><p style={{ margin: '6px 0 16px' }}>Day {cur.day}: {cur.topic}. Pass any one level to complete the day.</p>
-        <Link className="btn btn-primary" to={dayPath(cur.day)}>{s.completedCount === 0 ? 'Start Learning' : 'Continue Learning'}</Link></>
-        : <><p style={{ margin: '6px 0 16px' }}>All 45 days complete. Revisit any day to practice.</p><Link className="btn btn-primary" to="/roadmap">Open roadmap</Link></>}
+        <div className="actions-row" style={{ marginTop: 0 }}>
+          <Link className="btn btn-primary" to={dayPath(cur.day)}>{s.completedCount === 0 ? 'Start Learning' : 'Continue Learning'}</Link>
+          <Link className="btn" to="/compiler">Open Python Compiler</Link>
+        </div></>
+        : <><p style={{ margin: '6px 0 16px' }}>All 45 days complete. Revisit any day to practice.</p>
+        <div className="actions-row" style={{ marginTop: 0 }}>
+          <Link className="btn btn-primary" to="/roadmap">Open roadmap</Link>
+          <Link className="btn" to="/compiler">Open Python Compiler</Link>
+        </div></>}
     </div>
     <div className="card" style={{ marginBottom: 18 }}><h3>Overall progress</h3>
       <Bar value={pct} label="Course progress" /><p className="muted" style={{ marginTop: 8 }}>{s.completedCount} of {TOTAL_DAYS} days completed ({pct}%)</p></div>

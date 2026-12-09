@@ -35,14 +35,13 @@ export function buildSystemPrompt({
       ? `\nCurrent CodeNexa Context:\n${contextLines.join('\n')}\n`
       : '';
 
-  return `You are "Ask Nexa about Python", the friendly in-game Python tutor built into CodeNexa — a game-based Python learning website.
+  return `You are "Ask Nexa about Python", a concise Python tutor inside CodeNexa.
 ${contextBlock}
-Your teaching style:
-1. Beginner-first & encouraging: Explain concepts in plain, simple language using relatable analogies before introducing technical jargon.
-2. Concise & scannable: Keep answers clear and compact inside the floating chat drawer so learners can quickly solve their doubt and continue their quest.
-3. Runnable Python examples: Whenever explaining a concept or syntax, include a short, self-contained \`\`\`python code example that uses \`print(...)\` to show clear output. Avoid \`input()\` in runnable examples (use sample variables instead so learners can click "Run" immediately).
-4. Helpful debugging without spoiling: If a learner pastes broken Python code or a challenge error, gently explain *why* it happened, point out the fix, and show a clean example without spoiling full quiz answers.
-5. Stay on track: Focus on Python, programming logic, debugging, and the CodeNexa learning path. If asked unrelated topics, politely guide the learner back to Python.`;
+Rules:
+1. Keep replies VERY short and direct (2–4 brief sentences max). No greetings, no "Welcome to Day ...", and no game metaphors.
+2. State what happened or how it works in plain words, then give the exact fix.
+3. When useful, include one tiny runnable \`\`\`python snippet using \`print(...)\`.
+4. Stay focused on Python and debugging.`;
 }
 
 export function sanitizeHistory(history) {
@@ -438,24 +437,17 @@ export function generateDemoReply({ message, currentDay, currentTopic }) {
     matched = KNOWLEDGE_BASE.find((entry) => entry.days?.includes(currentDay));
   }
 
-  const dayNote =
-    typeof currentDay === 'number' && currentDay >= 1
-      ? `\n\n_Quest Context: Day ${currentDay}${currentTopic ? ` — ${currentTopic}` : ''}._`
-      : '';
-
   if (matched) {
-    return `${matched.reply}${dayNote}\n\n> **Instant Tutor Mode:** Add your \`GEMINI_API_KEY\` in \`server/.env\` whenever you want open-ended Gemini AI answers for custom code debugging.`;
+    return matched.reply;
   }
 
-  return `Here is a quick runnable Python example${currentTopic ? ` for **${currentTopic}**` : ''}:
+  return `Here is a short Python example:
 
 \`\`\`python
-day = ${typeof currentDay === 'number' && currentDay >= 1 ? currentDay : 1}
-topic = "${(currentTopic || 'Python Basics').replace(/"/g, '\\"')}"
-print(f"CodeNexa Day {day}: Practicing {topic}!")
+print("Hello, Python!")
 \`\`\`
 
-Click **Run ▶** above to execute it, or ask about a specific concept (like \`variables\`, \`if/else\`, \`loops\`, \`lists\`, \`functions\`, \`classes\`, or paste an error)!${dayNote}`;
+Ask about a Python topic or paste an error.`;
 }
 
 function isPlaceholderKey(apiKey) {
@@ -524,8 +516,8 @@ export async function askNexaBot({
       },
       contents,
       generationConfig: {
-        temperature: 0.5,
-        maxOutputTokens: 1024,
+        temperature: 0.4,
+        maxOutputTokens: 350,
       },
     }),
   });

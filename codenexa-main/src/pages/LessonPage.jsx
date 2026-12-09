@@ -32,7 +32,10 @@ export default function LessonPage() {
     </>) : (<div className="card" style={{ marginTop: 24 }}><h3>Lesson content coming soon</h3>
       <p>The full lesson for this day has not been added yet. Here is what it will cover:</p><ul className="objectives">{d.objectives.map(o => <li key={o}>{o}</li>)}</ul></div>)}
     <div className="card" style={{ marginTop: 40 }}><h3>Ready to test yourself?</h3><p style={{ margin: '6px 0 14px' }}>Pick Easy, Medium or Difficult for Day {day}.</p>
-      <Link className="btn btn-primary" to={dayPath(day)}>Choose a challenge</Link></div>
+      <div className="actions-row" style={{ marginTop: 0 }}>
+        <Link className="btn btn-primary" to={dayPath(day)}>Choose a challenge</Link>
+        <Link className="btn" to="/compiler" state={lesson?.examples?.[0]?.[0] ? { code: lesson.examples[0][0], stdin: '' } : undefined}>Practice in Python Compiler</Link>
+      </div></div>
     <div className="daynav">{day > 1 ? <Link className="btn" to={lessonPath(day - 1)}>← Lesson {day - 1}</Link> : <span />}
       {day < TOTAL_DAYS && <Link className="btn" to={lessonPath(day + 1)}>Lesson {day + 1} →</Link>}</div>
   </div></div>)

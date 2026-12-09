@@ -7,7 +7,7 @@ export default function Home(){
     <div className="tag">{d.tagline}</div>
     <h1>Don't just learn to code. Play to become a coder.</h1>
     <p className="sub">Master Python through missions, challenges and exciting rewards.</p>
-    <div className="cta"><Link className="btn btn-primary" to="/register">Start Learning</Link><Link className="btn" to="/roadmap">Explore Roadmap</Link></div>
+    <div className="cta"><Link className="btn btn-primary" to="/register">Start Learning</Link><Link className="btn" to="/roadmap">Explore Roadmap</Link><Link className="btn" to="/compiler">Python Compiler</Link></div>
     <pre className="code" aria-label="Python example"><span className="o"># Mission 1</span>{'\n'}<span className="k">print</span>(<span className="s">"Hello, CodeNexa! -- Build By CHEKODHI --"</span>){'\n'}<span className="o">&gt;&gt; Hello, CodeNexa!  +50 XP</span></pre>
   </div></section>
   <section className="section"><div className="container">

@@ -28,7 +28,9 @@ export default function DayPage() {
       <p className="lead">
         {lvProgress.allPassed
           ? `All 3 levels passed (${lvProgress.passedCount}/${lvProgress.totalLevels})! Practice any level or continue to the next day.`
-          : `Complete all 3 levels (${lvProgress.passedCount}/${lvProgress.totalLevels} passed) before moving to the next day.`}
+          : done && day < TOTAL_DAYS
+          ? `Day ${day + 1} is unlocked! Continue remaining levels (${lvProgress.passedCount}/${lvProgress.totalLevels} passed) or skip to Day ${day + 1}.`
+          : `Pass any level to unlock Day ${day < TOTAL_DAYS ? day + 1 : day} (${lvProgress.passedCount}/${lvProgress.totalLevels} passed).`}
       </p>
       <div className="grid">{levels.map(l => { const st = stats[l.slug]; return (
         <Link key={l.slug} to={challengePath(day, l.slug)} className="card-link" aria-label={`Day ${day} ${l.title} challenge`}>
@@ -36,9 +38,18 @@ export default function DayPage() {
             {st && <><br /><span className="muted">Best {st.best}% · Latest {st.latest}% · {st.attempts} {st.attempts === 1 ? 'attempt' : 'attempts'}</span></>}</Card></Link>) })}</div>
     </div>
     <div className="daynav">{day > 1 ? <Link className="btn" to={dayPath(day - 1)}>← Day {day - 1}</Link> : <span />}
-      {day < TOTAL_DAYS && (lvProgress.allPassed
-        ? <Link className="btn btn-primary" to={dayPath(day + 1)}>Day {day + 1} →</Link>
-        : <Link className="btn btn-primary" to={challengePath(day, lvProgress.nextLevel.slug)}>Continue: {lvProgress.nextLevel.title} →</Link>)}
+      {day < TOTAL_DAYS && (
+        <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+          {lvProgress.allPassed ? (
+            <Link className="btn btn-primary" to={dayPath(day + 1)}>Day {day + 1} →</Link>
+          ) : (
+            <>
+              {done && <Link className="btn btn-sm" to={dayPath(day + 1)}>Day {day + 1} →</Link>}
+              <Link className="btn btn-primary" to={challengePath(day, lvProgress.nextLevel.slug)}>Continue: {lvProgress.nextLevel.title} →</Link>
+            </>
+          )}
+        </div>
+      )}
     </div>
   </div></div>)
 }

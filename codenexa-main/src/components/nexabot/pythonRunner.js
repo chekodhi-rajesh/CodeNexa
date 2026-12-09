@@ -60,44 +60,66 @@ async function getPyodide() {
  * 1) Try CodeNexa's fast backend sandbox (/api/nexabot/run) first.
  * 2) Fall back to in-browser Pyodide if the backend runner isn't available.
  */
-export async function runPythonInBrowser(code) {
+export async function runPythonInBrowser(code, stdin = '') {
+  if (typeof code !== 'string' || !code.trim()) {
+    return {
+      output: '',
+      error: 'Write some Python code first before running.',
+      engine: null,
+      durationMs: 0,
+    }
+  }
+
+  const safeStdin = typeof stdin === 'string' ? stdin : String(stdin ?? '')
+  const startedAt = typeof performance !== 'undefined' ? performance.now() : Date.now()
+  const elapsed = () =>
+    Math.max(1, Math.round((typeof performance !== 'undefined' ? performance.now() : Date.now()) - startedAt))
+
   try {
-    const serverRes = await api('/nexabot/run', { method: 'POST', body: { code } })
+    const serverRes = await api('/nexabot/run', {
+      method: 'POST',
+      body: { code, stdin: safeStdin },
+    })
     return {
       output: serverRes.output || '',
       error: serverRes.error || null,
+      engine: 'sandbox',
+      durationMs: elapsed(),
     }
   } catch (serverErr) {
     // Only fall back to Pyodide when the server runner is unavailable/unconfigured.
     if (serverErr?.status && serverErr.status < 500 && serverErr.code !== 'SANDBOX_PENDING') {
-      return { output: '', error: serverErr.message }
+      return { output: '', error: serverErr.message, engine: 'sandbox', durationMs: elapsed() }
     }
   }
 
   try {
     const pyodide = await getPyodide()
     pyodide.globals.set('__codenexa_user_code', code)
+    pyodide.globals.set('__codenexa_user_stdin', safeStdin)
 
     const rawResult = await pyodide.runPythonAsync(`
 import io, sys, traceback
 
 _stdout = io.StringIO()
 _stderr = io.StringIO()
-_old_out, _old_err = sys.stdout, sys.stderr
-sys.stdout, sys.stderr = _stdout, _stderr
+_stdin = io.StringIO(__codenexa_user_stdin)
+_old_out, _old_err, _old_in = sys.stdout, sys.stderr, sys.stdin
+sys.stdout, sys.stderr, sys.stdin = _stdout, _stderr, _stdin
 _err_msg = None
 
 try:
-    exec(compile(__codenexa_user_code, "<codenexa>", "exec"), {})
+    exec(compile(__codenexa_user_code, "<codenexa>", "exec"), {"__name__": "__main__"})
 except Exception:
     _err_msg = traceback.format_exc()
 finally:
-    sys.stdout, sys.stderr = _old_out, _old_err
+    sys.stdout, sys.stderr, sys.stdin = _old_out, _old_err, _old_in
 
 (_stdout.getvalue(), _stderr.getvalue(), _err_msg)
 `)
 
     pyodide.globals.delete('__codenexa_user_code')
+    pyodide.globals.delete('__codenexa_user_stdin')
 
     const [stdoutVal, stderrVal, errMsg] = Array.isArray(rawResult)
       ? rawResult
@@ -109,11 +131,15 @@ finally:
     return {
       output: combinedOutput,
       error: errMsg ? String(errMsg).trim() : null,
+      engine: 'pyodide',
+      durationMs: elapsed(),
     }
   } catch (err) {
     return {
       output: '',
       error: err instanceof Error ? err.message : 'Unable to run Python code right now.',
+      engine: 'pyodide',
+      durationMs: elapsed(),
     }
   }
 }

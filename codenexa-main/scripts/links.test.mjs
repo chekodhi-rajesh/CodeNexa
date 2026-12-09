@@ -11,7 +11,7 @@ const app = read(path.join(src, 'App.jsx'))
 const patterns = ['/', ...[...app.matchAll(/path="([^"]+)"/g)].map(m => '/' + m[1])].filter(p => p !== '/*')
 const matches = (target) => patterns.some(p => new RegExp('^' + p.replace(/:[^/]+/g, '[^/]+') + '$').test(target))
 test('the router defines the pages the app promises', () => {
-  for (const p of ['/', '/login', '/register', '/forgot-password', '/reset-password', '/dashboard', '/roadmap', '/library', '/achievements', '/profile', '/settings', '/interview', '/interview/mock', '/interview/coding', '/interview/coding/:id', '/day/:day', '/lesson/:day', '/challenge/:day/:level', '/result/:day/:level'])
+  for (const p of ['/', '/login', '/register', '/forgot-password', '/reset-password', '/dashboard', '/roadmap', '/library', '/compiler', '/achievements', '/profile', '/settings', '/interview', '/interview/mock', '/interview/coding', '/interview/coding/:id', '/day/:day', '/lesson/:day', '/challenge/:day/:level', '/result/:day/:level'])
     assert.ok(patterns.includes(p), 'missing route ' + p)
 })
 test('every fixed link (to="/...", navigate and Navigate targets) points at a real route', () => {

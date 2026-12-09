@@ -53,15 +53,27 @@ router.post('/chat', chatLimiter, wrap(async (req, res) => {
   }
 }))
 
-router.post('/run', runLimiter, wrap(async (req, res) => {
-  const code = req.body?.code
+export function parseRunPayload(body) {
+  const code = body?.code
   if (typeof code !== 'string' || !code.trim() || code.length > 10000) {
-    return res.status(400).json({ error: 'Send 1 to 10,000 characters of Python code.' })
+    return { error: 'Send 1 to 10,000 characters of Python code.' }
+  }
+  const stdin = body?.stdin === undefined || body?.stdin === null ? '' : body.stdin
+  if (typeof stdin !== 'string' || stdin.length > 2000) {
+    return { error: 'Program input must be up to 2,000 characters.' }
+  }
+  return { code, stdin }
+}
+
+router.post('/run', runLimiter, wrap(async (req, res) => {
+  const parsed = parseRunPayload(req.body)
+  if (parsed.error) {
+    return res.status(400).json({ error: parsed.error })
   }
   if (!sandboxConfigured()) {
     return res.status(501).json({ error: 'Server Python runner is not configured.', code: 'SANDBOX_PENDING' })
   }
-  const [result] = await runInSandbox(code, [''])
+  const [result] = await runInSandbox(parsed.code, [parsed.stdin])
   const output = [result?.stdout, result?.timedOut ? '[Timed out]' : ''].filter(Boolean).join('\n').trim()
   const error = result?.exitCode !== 0 || result?.stderr ? (result?.stderr || 'Runtime error').trim() : null
   res.json({ output, error })

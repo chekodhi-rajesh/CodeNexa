@@ -13,7 +13,7 @@ export default function Navbar() {
     <Link to="/" className="logo">Code<span>Nexa</span></Link>
     <nav aria-label="Main"><ul>
       {user && <li><Link to="/dashboard">Dashboard</Link></li>}
-      <li><Link to="/roadmap">Roadmap</Link></li><li><Link to="/library">Function Library</Link></li><li><Link to="/interview">Interview</Link></li>
+      <li><Link to="/roadmap">Roadmap</Link></li><li><Link to="/library">Function Library</Link></li><li><Link to="/compiler">Compiler</Link></li><li><Link to="/interview">Interview</Link></li>
       <li><Link to="/achievements">Achievements</Link></li></ul></nav>
     <div className="actions">{user ? (<><Link className="btn" to="/profile">{user.username}</Link>
       <button ref={logoutButton} className="btn btn-primary" aria-haspopup="dialog" aria-expanded={confirming} onClick={() => setConfirming(true)}>Log out</button></>)

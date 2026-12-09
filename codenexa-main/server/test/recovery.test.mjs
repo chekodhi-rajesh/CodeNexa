@@ -7,6 +7,8 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cnx-')); process.env.CODENEXA
 const users = await import('../store/userStore.js')
 const resets = await import('../store/resetStore.js')
 const { requestReset, completeReset } = await import('../services/recovery.js')
+const { sendResetEmail } = await import('../services/mailer.js')
+const { getGmailCredentials, mailMode } = await import('../config.js')
 const { sessionValid } = await import('../services/session.js')
 const { validatePassword } = await import('../validate.js')
 const hash = async (p) => 'HASH(' + p + ')'     // stands in for bcrypt in these tests
@@ -75,4 +77,65 @@ test('a corrupt users file is never overwritten', async () => {
   await assert.rejects(users.create({ username: 'zed', email: 'z@example.com', passwordHash: 'h' }))
   assert.equal(fs.readFileSync(file, 'utf8'), '{ broken')                            // left alone for recovery
   fs.writeFileSync(file, good)
+})
+
+test('Gmail SMTP config detects real credentials and rejects missing or placeholder ones', () => {
+  assert.equal(mailMode({}), 'unavailable')
+  assert.equal(mailMode({ EMAIL_USER: 'your_gmail_address@gmail.com', EMAIL_PASS: 'your_gmail_app_password_here' }), 'unavailable')
+  assert.equal(getGmailCredentials({ EMAIL_USER: 'coder@gmail.com', EMAIL_PASS: '' }), null)
+  assert.deepEqual(getGmailCredentials({ EMAIL_USER: ' coder@gmail.com ', EMAIL_PASS: ' abcd efgh ijkl mnop ' }), {
+    user: 'coder@gmail.com',
+    pass: 'abcd efgh ijkl mnop',
+  })
+  assert.equal(mailMode({ EMAIL_USER: 'coder@gmail.com', EMAIL_PASS: 'abcd efgh ijkl mnop' }), 'email')
+})
+
+test('sendResetEmail uses Gmail SMTP transport with EMAIL_USER and EMAIL_PASS and sends the reset link', async () => {
+  let transportOpts = null
+  let mailPayload = null
+  const fakeCreateTransport = (opts) => {
+    transportOpts = opts
+    return {
+      sendMail: async (msg) => {
+        mailPayload = msg
+        return { messageId: 'msg-1' }
+      },
+    }
+  }
+
+  const out = await sendResetEmail('asha@example.com', 'http://localhost:4000/reset-password?token=abc123', {
+    createTransport: fakeCreateTransport,
+    env: { EMAIL_USER: 'codenexa.app@gmail.com', EMAIL_PASS: 'app-pass-123' },
+  })
+
+  assert.equal(out, 'email')
+  assert.equal(transportOpts.service, 'gmail')
+  assert.deepEqual(transportOpts.auth, { user: 'codenexa.app@gmail.com', pass: 'app-pass-123' })
+  assert.equal(mailPayload.to, 'asha@example.com')
+  assert.match(mailPayload.subject, /Reset your CodeNexa password/)
+  assert.match(mailPayload.text, /http:\/\/localhost:4000\/reset-password\?token=abc123/)
+  assert.match(mailPayload.html, /http:\/\/localhost:4000\/reset-password\?token=abc123/)
+})
+
+test('sendResetEmail fails cleanly with 503 when unconfigured and 502 when SMTP send fails, cleaning up unused tokens', async () => {
+  await assert.rejects(
+    () => sendResetEmail('asha@example.com', 'http://localhost:4000/reset-password?token=abc', { env: {} }),
+    (err) => err.status === 503 && /EMAIL_USER/.test(err.message)
+  )
+
+  const failingSend = async (to, link) =>
+    sendResetEmail(to, link, {
+      createTransport: () => ({
+        sendMail: async () => {
+          throw new Error('Invalid login: 535-5.7.8 Username and Password not accepted')
+        },
+      }),
+      env: { EMAIL_USER: 'codenexa.app@gmail.com', EMAIL_PASS: 'wrong-pass' },
+    })
+
+  await assert.rejects(
+    () => requestReset('asha@example.com', { baseUrl: 'http://localhost:4000', send: failingSend }),
+    (err) => err.status === 502 && /Could not send the password reset email/.test(err.message)
+  )
+  assert.equal(fs.readFileSync(path.join(dir, 'resets.json'), 'utf8'), '[]')
 })

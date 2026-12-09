@@ -54,8 +54,14 @@ const forgotLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardH
 router.post('/forgot', forgotLimiter, wrap(async (req, res) => {
   const email = typeof req.body?.email === 'string' ? req.body.email.trim() : ''
   if (!EMAIL_RE.test(email) || email.length > 254) return res.status(400).json({ error: 'Enter a valid email address.', fields: { email: 'Enter a valid email address.' } })
-  await recovery.requestReset(email, { baseUrl: APP_URL, send: sendResetEmail }).catch((e) => console.error('[forgot]', e))
-  res.json({ message: 'If that email is registered, a password reset link has been prepared.', mode: mailMode() })
+  if (mailMode() !== 'email') return res.status(503).json({ error: 'Password reset email service is not configured. Set EMAIL_USER and EMAIL_PASS in server/.env.' })
+  try {
+    await recovery.requestReset(email, { baseUrl: APP_URL, send: sendResetEmail })
+    res.json({ ok: true, message: 'If that email is registered, a password reset link has been sent to your email.', mode: 'email' })
+  } catch (e) {
+    console.error('[forgot]', e)
+    res.status(e.status || 502).json({ error: e.message || 'Could not send the password reset email right now. Please try again later.' })
+  }
 }))
 router.post('/reset', wrap(async (req, res) => {
   try {

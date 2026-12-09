@@ -21,6 +21,7 @@ import InterviewBank from './pages/InterviewBank.jsx'
 import MockInterview from './pages/MockInterview.jsx'
 import CodingRound from './pages/CodingRound.jsx'
 import CodingProblem from './pages/CodingProblem.jsx'
+import PythonCompiler from './pages/PythonCompiler.jsx'
 
 // Later phases replace each Stub with a real page. Add routes here.
 export default function App() {
@@ -30,6 +31,7 @@ export default function App() {
     <Route path="login" element={<Login />} /><Route path="register" element={<Register />} />
     <Route path="forgot-password" element={<ForgotPassword />} /><Route path="reset-password" element={<ResetPassword />} />
     <Route path="library" element={<FunctionLibrary />} />
+    <Route path="compiler" element={<PythonCompiler />} />
     <Route element={<ProtectedRoute />}>
       <Route path="lesson/:day" element={<LessonPage />} />
       <Route path="day/:day" element={<DayPage />} />
