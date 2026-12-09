@@ -250,7 +250,7 @@ export default function AskNexaChatbot() {
       ])
     } catch (err) {
       const errMsg = err?.message || ''
-      if (errMsg.includes('Cannot reach the CodeNexa API')) {
+      if (err?.code === 'API_DOWN' || errMsg.includes('Unable to reach the server')) {
         setApiMode('demo')
         setMessages((prev) => [
           ...prev,
