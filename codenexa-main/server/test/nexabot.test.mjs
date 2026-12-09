@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { askNexaBot, buildSystemPrompt, sanitizeHistory } from '../services/nexabot.js'
+import { askNexaBot, buildSystemPrompt, generateDemoReply, sanitizeHistory } from '../services/nexabot.js'
 import { parseRunPayload } from '../routes/nexabot.js'
 
 test('buildSystemPrompt includes CodeNexa context and runnable python guideline', () => {
@@ -80,4 +80,15 @@ test('parseRunPayload accepts code with optional stdin and validates limits', ()
   assert.match(parseRunPayload({ code: '   ' }).error, /1 to 10,000/)
   assert.match(parseRunPayload({ code: 'print(1)', stdin: 123 }).error, /up to 2,000/)
   assert.match(parseRunPayload({ code: 'print(1)', stdin: 'x'.repeat(2001) }).error, /up to 2,000/)
+})
+
+test('generateDemoReply prioritizes specific Python topics over common words like "in" or "is"', () => {
+  const cls = generateDemoReply({ message: 'class in python' })
+  assert.match(cls, /class Hero|Object-Oriented/i)
+
+  const str = generateDemoReply({ message: 'string slicing in python' })
+  assert.match(str, /Strings are indexed|slicing|word\[/i)
+
+  const loop = generateDemoReply({ message: 'for loop in python' })
+  assert.match(loop, /for i in range/i)
 })

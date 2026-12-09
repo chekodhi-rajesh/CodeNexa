@@ -418,20 +418,42 @@ if xp >= 100:
   },
 ];
 
+const STOP_OPERATORS = new Set(['and', 'or', 'not', 'is', 'in'])
+
+function keywordScore(text, kw) {
+  const escaped = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const isWord = /^[a-z0-9_ ]+$/i.test(kw)
+  const hit = isWord ? new RegExp(`\\b${escaped}\\b`, 'i').test(text) : text.includes(kw)
+  if (!hit) return 0
+  return STOP_OPERATORS.has(kw) ? 1 : kw.length + 5
+}
+
+function findBestKnowledgeEntry(text) {
+  let best = null
+  let bestScore = 0
+  for (const entry of KNOWLEDGE_BASE) {
+    let score = 0
+    for (const kw of entry.keywords) {
+      const s = keywordScore(text, kw)
+      if (s > score) score = s
+    }
+    if (score > bestScore) {
+      bestScore = score
+      best = entry
+    }
+  }
+  return best
+}
+
 export function generateDemoReply({ message, currentDay, currentTopic }) {
   const lower = message.toLowerCase();
 
-  // 1. Try keyword match on the learner's question first
-  let matched = KNOWLEDGE_BASE.find((entry) =>
-    entry.keywords.some((kw) => lower.includes(kw))
-  );
+  // 1. Try weighted keyword match on the learner's question first
+  let matched = findBestKnowledgeEntry(lower);
 
   // 2. Next try matching the current topic string or currentDay syllabus slot
   if (!matched && currentTopic) {
-    const topicLower = currentTopic.toLowerCase();
-    matched = KNOWLEDGE_BASE.find((entry) =>
-      entry.keywords.some((kw) => topicLower.includes(kw))
-    );
+    matched = findBestKnowledgeEntry(currentTopic.toLowerCase());
   }
   if (!matched && typeof currentDay === 'number') {
     matched = KNOWLEDGE_BASE.find((entry) => entry.days?.includes(currentDay));
