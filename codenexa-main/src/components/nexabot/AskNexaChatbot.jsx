@@ -250,7 +250,11 @@ export default function AskNexaChatbot() {
       ])
     } catch (err) {
       const errMsg = err?.message || ''
-      if (err?.code === 'API_DOWN' || errMsg.includes('Unable to reach the server')) {
+      if (
+        err?.code === 'API_DOWN' ||
+        err?.code === 'API_UNAVAILABLE' ||
+        errMsg.includes('Unable to reach the server')
+      ) {
         setApiMode('demo')
         setMessages((prev) => [
           ...prev,

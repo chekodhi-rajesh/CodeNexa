@@ -87,8 +87,8 @@ export async function runPythonInBrowser(code, stdin = '') {
       durationMs: elapsed(),
     }
   } catch (serverErr) {
-    // Only fall back to Pyodide when the server runner is unavailable/unconfigured.
-    if (serverErr?.status && serverErr.status < 500 && serverErr.code !== 'SANDBOX_PENDING') {
+    // Only stop early on validation (400) or rate-limit (429); otherwise fall back to browser Pyodide.
+    if (serverErr?.status === 400 || serverErr?.status === 429) {
       return { output: '', error: serverErr.message, engine: 'sandbox', durationMs: elapsed() }
     }
   }
